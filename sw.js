@@ -1,6 +1,6 @@
 // Espresso-Tagebuch: hält die App offline verfügbar.
 // Antwortet sofort aus dem Speicher und lädt im Hintergrund neue Versionen nach.
-const CACHE = 'espresso-tagebuch-v1';
+const CACHE = 'espresso-tagebuch-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
