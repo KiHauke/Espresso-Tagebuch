@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Espresso-Tagebuch</title>
+<meta name="claude:search" content="Ein Espresso-Tagebuch als Handy-App für Siebträgermaschine und Mühle. Man protokolliert Bohnen, Mahlgrad, Dosis, Ausbeute und Bezugszeit mit eingebautem Timer und ordnet den Geschmack auf einem Kompass zwischen sauer und bitter ein. Die App schlägt den nächsten Bezug vor, lernt aus den eigenen Bewertungen und erinnert an die Wartung. Ähnlich einem Barista-Logbuch oder Dial-in-Tracker, offline nutzbar.">
+<meta name="theme-color" content="#2a1c13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Espresso">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* VOICE: ruhig, präzise, handwerklich – ein Werkzeug neben der Maschine
+   IDEA: das Bezugsprotokoll eines Baristas, Aluminium und Walnuss wie die Maschine
+   PICTURE: der große Bezugs-Timer und der Geschmackskompass
+   COLOUR and TYPE: Aluminiumgrau, Walnussbraun, Crema-Gold; Systemschrift, tabellarische Ziffern
+   LAYOUT: eine Spalte bis 560px, Tableiste unten, eine Karte pro Arbeitsschritt */
+:root{--bg:#f2f0ec;--card:#fff;--ink:#1d1814;--mut:#6a6056;--line:#e2dcd4;--soft:#f3ece3;--wal:#6b4226;--onw:#fff;--cre:#9c6414;--creS:#fbf0dc;--ok:#256d42;--okS:#e3f2e8;--bad:#a63b27;--badS:#fbe6e1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14100d;--card:#1f1915;--ink:#efe7de;--mut:#a99b8d;--line:#382d24;--soft:#2a2019;--wal:#d3a57c;--onw:#1a120c;--cre:#e7b062;--creS:#3a2a14;--ok:#7bd3a0;--okS:#173324;--bad:#f2917b;--badS:#3d1d16;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#14100d;--card:#1f1915;--ink:#efe7de;--mut:#a99b8d;--line:#382d24;--soft:#2a2019;--wal:#d3a57c;--onw:#1a120c;--cre:#e7b062;--creS:#3a2a14;--ok:#7bd3a0;--okS:#173324;--bad:#f2917b;--badS:#3d1d16;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.15;margin:0;text-wrap:balance}button,input,select,textarea{font:inherit;color:inherit}a{color:var(--wal)}
+.tnum{font-variant-numeric:tabular-nums}.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:calc(14px + env(safe-area-inset-top)) 0 10px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.top h1{font-size:24px;letter-spacing:-.01em}.top .sub{font-size:13px;color:var(--mut)}
+.card,.sug{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+.lab{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}.meta{display:block;font-size:13px;color:var(--mut);margin-top:6px}
+select,input[type=text],input[type=date],input:not([type]),textarea{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 12px;font-size:16px}
+textarea{min-height:72px;resize:vertical}:focus-visible{outline:3px solid var(--cre);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 14px;font-size:15px}
+.pri{background:var(--wal);color:var(--onw);border-color:var(--wal);font-weight:600}.big{width:100%;min-height:54px;font-size:17px;margin:8px 0 20px}
+.sec{background:var(--soft);border-color:transparent}.link{border:0;background:none;padding:0 4px;min-height:auto;color:var(--wal);text-decoration:underline}
+.danger{color:var(--bad)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{text-align:center;padding:40px 8px}.empty h2{font-size:24px;margin-bottom:8px}.empty p{color:var(--mut);margin:0 0 20px}.empty button{display:block;width:100%;margin:8px 0}
+.note{border-radius:12px;padding:10px 12px;font-size:14px;margin:12px 0}.warn{background:var(--creS);color:var(--cre)}.okn{background:var(--okS);color:var(--ok)}.badn{background:var(--badS);color:var(--bad)}
+</style>
+<div class="wrap"><header class="top"><h1 id="ttl">Neuer Bezug</h1><span class="sub" id="sub">Zuriga E2-S · 93 °C · 9 bar</span></header><main id="main"></main></div>
+
+<style>
+.sug{border:2px solid var(--cre);background:var(--creS)}.sug h3{font-size:19px;margin:6px 0 4px}.sug p{margin:0 0 8px}.sug .sh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sug .lab{margin:0}.badge{font-size:12px;border-radius:999px;padding:2px 9px;background:var(--card);color:var(--wal);font-weight:600;white-space:nowrap}.badge.lrn{background:var(--ok);color:var(--card)}
+details summary{cursor:pointer;color:var(--wal);font-size:14px;min-height:32px}details p{font-size:14px}
+.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid3 .wide{grid-column:1/-1}
+.fld .unit{display:block;text-align:center;font-size:12px;color:var(--mut);margin-top:3px}
+.stp{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stp button{border:0;border-radius:0;background:var(--soft);padding:0;font-size:20px;min-height:48px}.stp input{border:0;border-radius:0;text-align:center;padding:0 2px;font-weight:600;font-size:18px;min-height:48px}
+.ratio{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}.ratio b{font-size:20px}
+.locseg{display:flex;flex-wrap:wrap;width:100%}.locseg button{flex:1 1 auto}.locseg button[data-act=addloc]{flex:0 0 52px;font-size:20px;border-left:1px solid var(--line)}.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;min-width:56px}.seg button[aria-pressed=true]{background:var(--wal);color:var(--onw)}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px}.chk input{width:22px;height:22px;accent-color:var(--wal)}
+.tmr{text-align:center}.tdisp{font-size:clamp(56px,18vw,84px);font-weight:300;letter-spacing:-.03em;line-height:1;margin:6px 0 4px}
+.tgoal{font-size:13px;color:var(--mut);margin-bottom:12px}.tgoal.ok{color:var(--ok)}.tgoal.off{color:var(--cre)}
+.trow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}.tbtn{min-height:60px;font-size:20px;font-weight:600;background:var(--ok);color:var(--card);border-color:var(--ok)}.tbtn.stop{background:var(--bad);border-color:var(--bad)}
+.tman{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:14px;color:var(--mut)}.tman input{width:90px;text-align:center}
+.pad{position:relative;aspect-ratio:1.25;border:1px solid var(--line);border-radius:12px;background:var(--soft);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:crosshair}
+.pad .ax{position:absolute;background:var(--line)}.pad .ax.h{left:0;right:0;top:50%;height:1px}.pad .ax.v{top:0;bottom:0;left:50%;width:1px}
+.pad .zone{position:absolute;left:35%;top:30%;width:30%;height:40%;border:1.5px dashed var(--ok);border-radius:50%;opacity:.7}
+.pad .pl{position:absolute;font-size:13px;color:var(--mut);background:var(--soft);padding:0 4px;pointer-events:none}.pl.t{top:6px;left:50%;transform:translateX(-50%)}.pl.b{bottom:6px;left:50%;transform:translateX(-50%)}.pl.l{left:6px;top:50%;transform:translateY(-50%)}.pl.r{right:6px;top:50%;transform:translateY(-50%)}
+.pad .dot{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--wal);border:3px solid var(--card);box-shadow:0 0 0 1px var(--wal);pointer-events:none}
+.tw{text-align:center;font-weight:600;margin:8px 0 12px}
+.stars{display:flex;justify-content:center;gap:4px;margin-bottom:12px}.stars button{border:0;background:none;font-size:32px;min-width:48px;color:var(--line);padding:0}.stars button.on{color:var(--cre)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.chip{min-height:36px;padding:4px 12px;border-radius:999px;font-size:14px;background:var(--card)}.chip[aria-pressed=true]{background:var(--wal);color:var(--onw);border-color:var(--wal)}
+</style>
+
+<style>
+.day{font-size:13px;color:var(--mut);margin:18px 0 6px;font-weight:600}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0}
+.item .hd{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.item .hd b{font-size:16px}.item .st{color:var(--cre);white-space:nowrap}
+.item .rc{font-size:15px;margin:2px 0}.item .tx{font-size:14px;color:var(--mut)}.item .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.item .acts button{min-height:36px;padding:4px 12px;font-size:14px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.kv div{background:var(--soft);border-radius:10px;padding:8px 10px}.kv span{display:block;font-size:12px;color:var(--mut)}.kv b{font-size:17px}
+.form .fl{margin-bottom:12px}.err{color:var(--bad);font-size:13px;margin-top:4px}
+.big2{font-size:30px;font-weight:600;letter-spacing:-.02em}.card h2{font-size:18px;margin-bottom:6px}.card p{margin:4px 0}.small{font-size:13px;color:var(--mut)}
+.fig{position:relative;height:200px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.bars .br{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;gap:8px;align-items:center;font-size:13px;margin:4px 0}.bars .tr{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}.bars .fl2{height:100%;background:var(--wal);border-radius:4px}.bars .n{text-align:right}
+table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}table.t td.r,table.t th.r{text-align:right;white-space:nowrap}
+.mt{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.mt:last-child{border-bottom:0}.mt .nm{font-weight:600}.mt input{width:70px;min-height:36px;text-align:center;padding:4px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px 12px;align-items:center}.set input{text-align:center}
+ol.k{padding-left:20px;margin:6px 0}ol.k li{margin-bottom:8px}
+</style>
+
+<style>
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:5}
+.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mut);min-height:54px;padding:4px 0;position:relative}
+.tabs button[aria-current=page]{color:var(--wal);font-weight:600}.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs .bd{position:absolute;top:4px;right:calc(50% - 20px);min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;line-height:16px;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10;padding:16px}.modal[hidden]{display:none}
+.modal .box{background:var(--card);border-radius:18px;padding:20px;width:100%;max-width:520px;margin-bottom:env(safe-area-inset-bottom)}.modal h3{font-size:19px;margin-bottom:8px}.modal p{margin:0 0 16px;color:var(--mut)}.modal .row button{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:11;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+</style>
+<nav class="tabs" aria-label="Bereiche"><div class="in">
+<button data-act="tab" data-v="shot"><svg viewBox="0 0 24 24"><path d="M4 9h12v4a6 6 0 0 1-6 6h0a6 6 0 0 1-6-6z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H15"/><path d="M8 3.5v2.5M12 3.5v2.5"/></svg>Bezug</button>
+<button data-act="tab" data-v="log"><svg viewBox="0 0 24 24"><path d="M6 3.5h11a2 2 0 0 1 2 2v15H8a2 2 0 0 1-2-2z"/><path d="M6 18.5a2 2 0 0 1 2-2h11M10 8h6M10 11.5h4"/></svg>Tagebuch</button>
+<button data-act="tab" data-v="beans"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="6.5" ry="8.5" transform="rotate(35 12 12)"/><path d="M8 6.5c3.5 2 2.5 7 7.5 10.5"/></svg>Bohnen</button>
+<button data-act="tab" data-v="learn"><svg viewBox="0 0 24 24"><path d="M3.5 20.5h17M6 17V11M11 17V6M16 17v-4M20 17V8"/></svg>Lernen</button>
+<button data-act="tab" data-v="more"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Mehr</button>
+</div></nav>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mt"><div class="box"><h3 id="mt"></h3><p id="mx"></p><div class="row"><button class="sec" id="mno">Abbrechen</button><button class="pri" id="mok">OK</button></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+{
+const KEY='espresso-tagebuch-v1',DKEY='espresso-tagebuch-draft',DAY=864e5;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
+const r1=n=>n==null?null:Math.round(n*10)/10, r2=n=>n==null?null:Math.round(n*100)/100;
+const fmt=(n,d=1)=>n==null||!Number.isFinite(n)?'–':n.toLocaleString('de-DE',{maximumFractionDigits:d,useGrouping:false});
+const fmtD=n=>n==null?'–':(n>0?'+':'')+fmt(n,1);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const parseDate=s=>{if(!s)return null;const[y,m,d]=String(s).split('-').map(Number);return y&&m&&d?new Date(y,m-1,d):null};
+const isoLocal=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const daysSince=(s,at=Date.now())=>{const r=parseDate(s);if(!r)return null;const a=new Date(at);return Math.round((new Date(a.getFullYear(),a.getMonth(),a.getDate())-r)/DAY)};
+
+const DEF=()=>({v:1,beans:[],shots:[],settings:{loc:'',locList:[],dose:18,step:0.5,finerSmaller:true,tMin:25,tMax:32,ratio:2,tags:['Schokolade','Karamell','Nuss','Beere','Zitrus','Blumig','Süß','Rund','Adstringierend','Channeling','Sauer + bitter','Spritzt']},
+ maint:[{id:'flush',name:'Rückspülen mit Blindsieb',every:30,unit:'shots',last:Date.now()},{id:'grinder',name:'Mühle reinigen',every:150,unit:'shots',last:Date.now()},{id:'descale',name:'Entkalken',every:90,unit:'days',last:Date.now()}]});
+let storeOK=true,persisted=null,DL=null;
+function load(){let o=null;try{const s=localStorage.getItem(KEY);if(s)o=JSON.parse(s)}catch(e){storeOK=false}return norm(o)}
+function norm(o){const d=DEF();if(!o||typeof o!=='object')return d;const r={v:1,beans:Array.isArray(o.beans)?o.beans:[],shots:Array.isArray(o.shots)?o.shots:[],settings:{...d.settings,...(o.settings||{})},maint:Array.isArray(o.maint)&&o.maint.length?o.maint:d.maint};if(!Array.isArray(r.settings.locList))r.settings.locList=[...d.settings.locList];r.settings.loc=r.settings.loc||'';r.shots.forEach(x=>{if(!x.loc)x.loc=r.settings.loc});return r}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D));storeOK=true}catch(e){storeOK=false}}
+function saveDraft(){try{localStorage.setItem(DKEY,JSON.stringify(draft))}catch(e){}}
+let D=load();
+const bean=id=>D.beans.find(b=>b.id===id);
+const activeBeans=()=>D.beans.filter(b=>!b.empty);
+const beanShots=(bid,loc)=>D.shots.filter(s=>s.beanId===bid&&(loc==null||s.loc===loc)).sort((a,b)=>a.ts-b.ts);
+const curLoc=()=>D.settings.loc||'';
+const locs=()=>[...new Set([...(D.settings.locList||[]),curLoc(),...D.shots.map(s=>s.loc)].filter(Boolean))];
+const shotById=id=>D.shots.find(s=>s.id===id);
+
+/* ---------- Lernlogik ---------- */
+function linreg(p){const n=p.length;if(n<2)return null;let mx=0,my=0;for(const[x,y]of p){mx+=x;my+=y}mx/=n;my/=n;let sxx=0,sxy=0,syy=0;for(const[x,y]of p){sxx+=(x-mx)**2;sxy+=(x-mx)*(y-my);syy+=(y-my)**2}if(sxx===0)return null;const m=sxy/sxx;return{m,b:my-m*mx,r2:syy===0?1:(sxy*sxy)/(sxx*syy),n}}
+const tNorm=s=>s.time&&s.yield&&s.dose?s.time*(s.dose*2)/s.yield:s.time;
+function grindModel(bid){const p=beanShots(bid).filter(s=>s.grind!=null&&s.time>=8&&s.yield>0&&s.dose>0).slice(-12).map(s=>[s.grind,tNorm(s)]);const r=linreg(p),distinct=new Set(p.map(x=>x[0])).size;if(!r||p.length<3)return{n:p.length,valid:false,distinct};const sign=D.settings.finerSmaller?-1:1;return{...r,distinct,valid:r.m*sign>0&&r.r2>=0.3&&Math.abs(r.m)>0.5}}
+function sweetSpot(bid,loc){const sh=beanShots(bid,loc),top=sh.filter(s=>s.stars>=4);if(!top.length)return null;let w=0,a={grind:0,dose:0,yield:0,time:0},c={grind:0,dose:0,yield:0,time:0};top.forEach((s,i)=>{const wt=(s.stars-3)*(1+i/top.length);for(const k in a)if(s[k]!=null&&!(k==='time'&&s[k]<8)){a[k]+=s[k]*wt;c[k]+=wt}w+=wt});const o={n:top.length};for(const k in a)o[k]=c[k]?a[k]/c[k]:null;o.grind=r1(o.grind);o.dose=r1(o.dose);o.yield=r1(o.yield);o.time=r1(o.time);return o}
+function aging(bid,loc){const b=bean(bid);if(!b||!b.roastDate)return null;const p=beanShots(bid,loc).filter(s=>s.stars>=4&&s.grind!=null).map(s=>[daysSince(b.roastDate,s.ts),s.grind]);const r=linreg(p);if(!r||p.length<3)return null;return{perWeek:r.m*7,n:p.length}}
+function ruleEff(bid,id,loc){const d=D.shots.filter(s=>s.rule===id&&(!bid||s.beanId===bid)&&(loc==null||s.loc===loc)&&s.stars>0).map(s=>{const p=shotById(s.prev);return p&&p.stars>0?s.stars-p.stars:null}).filter(x=>x!=null);return{n:d.length,avg:d.length?d.reduce((a,b)=>a+b,0)/d.length:null}}
+function globalPrefs(loc){let f=D.shots.filter(s=>s.stars>=4&&s.dose&&s.yield);const fl=loc==null?f:f.filter(s=>s.loc===loc);if(fl.length>=3)f=fl;if(f.length<3)return null;const t=f.filter(s=>s.time);return{n:f.length,ratio:f.reduce((a,s)=>a+s.yield/s.dose,0)/f.length,time:t.length?t.reduce((a,s)=>a+s.time,0)/t.length:null}}
+const RULES={start:'Startrezept','start-same':'Startrezept aus letzter Packung',puck:'Puckvorbereitung verbessern','puck-coarser':'Gröber gegen Channeling',keep:'Rezept beibehalten',finer:'Feiner mahlen',coarser:'Gröber mahlen',longer:'Ratio verlängern (sauer)',shorter:'Ratio verkürzen (bitter)',dose:'Dosis erhöhen','shorter-strength':'Ratio verkürzen (dünn)','longer-strength':'Ratio verlängern (zu kräftig)',explore:'Ratio leicht verlängern','start-loc':'Startrezept von anderem Standort'};
+function suggest(bid,loc=curLoc()){
+ const S=D.settings,b=bean(bid);if(!b)return null;
+ const rated=beanShots(bid,loc).filter(s=>s.stars>0);
+ if(!rated.length)return startRecipe(b,loc);
+ const L=rated[rated.length-1],dir=S.finerSmaller?-1:1,ratio=L.yield&&L.dose?L.yield/L.dose:S.ratio,x=L.x??0,y=L.y??0,tags=L.tags||[],model=grindModel(bid);
+ const mk=(id,title,detail,why,src,vals)=>({id,title,detail,why,src,vals:{grind:L.grind,dose:L.dose,yield:L.yield,prev:L.id,...vals}});
+ const dG=secs=>{if(model.valid){let d=secs/model.m;const mx=3*S.step;d=Math.max(-mx,Math.min(mx,d));if(Math.abs(d)<0.5*S.step)d=Math.sign(d)*0.5*S.step;return{d,src:`Gelernt aus ${model.n} Bezügen`,why:` Bei dieser Bohne ändert eine Stufe (${fmt(S.step)}) die Zeit um etwa ${fmt(Math.abs(model.m*S.step))} s.`}}return{d:(secs>0?dir:-dir)*S.step,src:'Grundregel',why:` Die Schrittgröße für diese Bohne lernt die App ab drei Bezügen mit unterschiedlichem Mahlgrad.`}};
+ const ng=d=>L.grind==null?null:r1(L.grind+d),gt=g=>L.grind==null?'eine Stufe':`${fmt(L.grind)} → ${fmt(g)}`;
+ if(tags.includes('Channeling')||tags.includes('Sauer + bitter')||tags.includes('Spritzt')){
+  if(!L.wdt)return mk('puck','Puckvorbereitung verbessern','Mahlgrad gleich lassen. Mehl mit WDT auflockern, gleichmäßig verteilen und gerade tampen.','Sauer und bitter zugleich, oder Spritzer, deuten auf Channeling: Das Wasser fließt durch einzelne Kanäle im Puck. Ein anderer Mahlgrad löst das nicht (Barista Hustle, Espresso Compass).','Grundregel',{wdt:true});
+  const g=ng(-dir*S.step);return mk('puck-coarser','Eine Stufe gröber gegen Channeling',`Mahlgrad ${gt(g)}, WDT beibehalten.`,'Trotz WDT gibt es Channeling. Sehr feines Mehl lässt das Wasser ungleichmäßig fließen, die Extraktion sinkt und schwankt (Cameron et al., Matter 2020).','Grundregel',{grind:g});}
+ if(L.stars>=4&&Math.abs(x)<=0.3&&Math.abs(y)<=0.4)return mk('keep','Rezept beibehalten',`Treffer. Gleiches Rezept wiederholen: Mahlgrad ${fmt(L.grind)}, ${fmt(L.dose)} g → ${fmt(L.yield)} g.`,'Ausgewogen und gut bewertet. Verändere nur eine Variable, wenn du gezielt etwas ausprobieren willst.','Grundregel',{});
+ if(x<-0.3){const e=ruleEff(bid,'finer',loc),tooLong=L.time!=null&&L.time>=S.tMax+5,fails=e.n>=2&&e.avg<=0;
+  if(tooLong||fails){const y2=r1(L.dose*(ratio+0.25));return mk('longer','Ratio verlängern',`Mahlgrad gleich lassen, Ausbeute auf ${fmt(y2)} g erhöhen (1:${fmt(ratio+0.25,2)}).`,tooLong?`Der Bezug lief schon ${fmt(L.time,0)} s. Noch feiner zu mahlen erhöht ab einem Punkt das Channeling-Risiko und senkt die Extraktion wieder (Cameron et al. 2020). Mehr Ausbeute extrahiert mehr.`:`„Feiner mahlen“ hat bei dieser Bohne ${e.n}-mal nicht geholfen (Bewertung im Schnitt ${fmtD(e.avg)} Sterne). Deshalb jetzt die Ratio.`,fails?`Gelernt aus ${e.n} Versuchen`:'Grundregel',{yield:y2})}
+  const g=dG(4),gg=ng(g.d);return mk('finer','Feiner mahlen',`Mahlgrad ${gt(gg)}, Rest gleich. Ziel: etwa 3 bis 5 s längere Bezugszeit.`,'Sauer heißt unterextrahiert. Feiner gemahlen läuft der Bezug langsamer und extrahiert mehr.'+g.why,g.src,{grind:gg})}
+ if(x>0.3){const e=ruleEff(bid,'coarser',loc),tooShort=L.time!=null&&L.time<=S.tMin-5,fails=e.n>=2&&e.avg<=0;
+  if(tooShort||fails){const y2=r1(L.dose*Math.max(1.5,ratio-0.25));return mk('shorter','Ratio verkürzen',`Mahlgrad gleich lassen, Ausbeute auf ${fmt(y2)} g senken (1:${fmt(y2/L.dose,2)}).`,tooShort?`Der Bezug lief nur ${fmt(L.time,0)} s, gröber geht kaum. Weniger Ausbeute heißt weniger späte, bittere Anteile.`:`„Gröber mahlen“ hat bei dieser Bohne ${e.n}-mal nicht geholfen. Deshalb jetzt die Ratio.`,fails?`Gelernt aus ${e.n} Versuchen`:'Grundregel',{yield:y2})}
+  const g=dG(-4),gg=ng(g.d);return mk('coarser','Gröber mahlen',`Mahlgrad ${gt(gg)}, Rest gleich. Ziel: etwa 3 bis 5 s kürzere Bezugszeit.`,'Bitter heißt überextrahiert: Bitterstoffe lösen sich erst nach Säuren und Zucker. Gröber gemahlen läuft der Bezug schneller.'+g.why,g.src,{grind:gg})}
+ if(y<-0.3){if(ratio<=1.7){const d2=r1(L.dose+0.5);return mk('dose','Dosis erhöhen',`Dosis ${fmt(L.dose)} → ${fmt(d2)} g, Ratio beibehalten (Ausbeute ${fmt(r1(d2*ratio))} g). Eventuell eine Stufe gröber, falls er langsamer läuft.`,'Dünn bei ausgewogenem Geschmack ist ein Stärke-Problem. Die Ratio ist schon kurz, also mehr Kaffee ins Sieb.','Grundregel',{dose:d2,yield:r1(d2*ratio)})}
+  const y2=r1(L.dose*(ratio-0.25));return mk('shorter-strength','Ratio verkürzen',`Ausbeute ${fmt(L.yield)} → ${fmt(y2)} g, Mahlgrad gleich.`,'Dünn bei ausgewogenem Geschmack ist ein Stärke-Problem. Weniger Wasser bei gleicher Dosis macht den Espresso konzentrierter (Espresso Compass).','Grundregel',{yield:y2})}
+ if(y>0.3){const y2=r1(L.dose*(ratio+0.25));return mk('longer-strength','Ratio verlängern',`Ausbeute ${fmt(L.yield)} → ${fmt(y2)} g, Mahlgrad gleich.`,'Zu intensiv bei ausgewogenem Geschmack: Mehr Wasser macht ihn klarer und leichter.','Grundregel',{yield:y2})}
+ const y2=r1(L.dose*(ratio+0.25));return mk('explore','Ratio leicht verlängern',`Ausbeute ${fmt(L.yield)} → ${fmt(y2)} g, Rest gleich.`,'Ausgewogen, aber noch nicht begeisternd. Eine etwas längere Ratio bringt oft mehr Süße und Klarheit, besonders bei hellen Röstungen.','Grundregel',{yield:y2})}
+function startRecipe(b,loc=curLoc()){const S=D.settings,key=x=>(x.name||'').toLowerCase().replace(/\(beispiel\)/,'').trim()+'|'+(x.roaster||'').toLowerCase();
+ const other=locs().filter(l=>l!==loc).map(l=>({l,ss:sweetSpot(b.id,l)})).filter(o=>o.ss).sort((a,c)=>c.ss.n-a.ss.n)[0];
+ if(other)return{id:'start-loc',title:`Startrezept aus ${other.l}`,detail:`Mahlgrad ${fmt(other.ss.grind)}, ${fmt(other.ss.dose)} g → ${fmt(other.ss.yield)} g, Ziel ${fmt(other.ss.time,0)} s.`,why:`Mit dieser Bohne hast du in ${other.l} schon einen Sweet Spot gefunden. Für ${loc} lernt die App getrennt weiter, weil das Wasser dort anders schmeckt. Die Mühle reagiert gleich, der Geschmack kann sich aber verschieben: Hartes Wasser dämpft die Säure, weiches lässt sie stärker hervortreten.`,src:`Gelernt aus ${other.ss.n} Bezügen in ${other.l}`,vals:{grind:other.ss.grind,dose:other.ss.dose,yield:other.ss.yield,prev:null}};
+ const twin=D.beans.filter(x=>x.id!==b.id&&key(x)===key(b)).map(x=>({x,ss:sweetSpot(x.id,loc)||sweetSpot(x.id)})).filter(o=>o.ss).pop();
+ if(twin)return{id:'start-same',title:'Startrezept aus deiner letzten Packung',detail:`Mahlgrad ${fmt(twin.ss.grind)}, ${fmt(twin.ss.dose)} g → ${fmt(twin.ss.yield)} g, Ziel ${fmt(twin.ss.time,0)} s.`,why:'Dein Sweet Spot derselben Bohne aus der letzten Packung. Frische Bohnen brauchen oft einen etwas gröberen Mahlgrad als ältere.',src:`Gelernt aus ${twin.ss.n} Bezügen`,vals:{grind:twin.ss.grind,dose:twin.ss.dose,yield:twin.ss.yield,prev:null}};
+ const p=globalPrefs(loc),light=b.roast==='hell';let ratio=p?p.ratio:S.ratio;if(!p&&light)ratio+=0.25;const dose=S.dose,last=[...D.shots].sort((a,c)=>c.ts-a.ts).find(s=>s.grind!=null);
+ return{id:'start',title:'Startrezept für diese Bohne',detail:`${fmt(dose)} g → ${fmt(r1(dose*ratio))} g (1:${fmt(ratio,2)}), Ziel ${S.tMin} bis ${S.tMax} s.${last?` Mahlgrad zum Start: ${fmt(last.grind)} (zuletzt benutzt).`:''}`,why:p?`Deine Lieblingsbezüge liegen im Schnitt bei 1:${fmt(p.ratio,2)}. Danach den Mahlgrad so anpassen, dass die Zeit passt, dann nach Geschmack.`:`Bewährter Startpunkt ist 1:2 bei 25 bis 30 s${light?'; helle Röstungen extrahieren schwerer, deshalb etwas länger':''}. Danach eine Variable nach der anderen verändern.`,src:p?`Gelernt aus ${p.n} Lieblingsbezügen`:'Grundregel',vals:{grind:last?last.grind:null,dose,yield:r1(dose*ratio),prev:null}}}
+
+/* ---------- Zustand ---------- */
+let addingLoc=false,tab='shot',filterLoc='all',learnLoc=null,filterBean='all',editBean=null,learnBean=null,curSug=null,beanErr='';
+const timer={run:false,start:0,acc:0,raf:0};let wake=null;
+function newDraft(bid){const S=D.settings;bid=bid&&bean(bid)?bid:(([...D.shots].sort((a,b)=>b.ts-a.ts).find(s=>bean(s.beanId)&&!bean(s.beanId).empty)||{}).beanId||(activeBeans()[0]||{}).id||null);
+ const L=bid?(beanShots(bid,curLoc()).pop()||beanShots(bid).pop()):null;return{beanId:bid,grind:L?L.grind:null,dose:L?L.dose:S.dose,yield:L?L.yield:r1(S.dose*S.ratio),time:null,basket:L?L.basket||'2er':'2er',wdt:L?!!L.wdt:true,milk:false,x:null,y:null,stars:0,tags:[],note:'',rule:null,prev:null,editId:null,loc:curLoc()}}
+let draft=(()=>{try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&(!d.beanId||bean(d.beanId)))return d}catch(e){}return newDraft()})();
+if(draft.time!=null)timer.acc=draft.time*1000;
+if(!draft.loc||!locs().includes(draft.loc))draft.loc=curLoc();
+save();saveDraft();
+
+/* ---------- Ansichten ---------- */
+const stepper=(f,label,unit,v,w='')=>`<div class="fld${w}"><span class="lab">${label}</span><div class="stp"><button data-act="inc" data-f="${f}" data-d="-1" aria-label="${label} verringern">−</button><input id="in-${f}" data-f="${f}" inputmode="decimal" autocomplete="off" value="${v==null?'':fmt(v,2)}" placeholder="–" aria-label="${label}"><button data-act="inc" data-f="${f}" data-d="1" aria-label="${label} erhöhen">+</button></div><span class="unit">${unit}</span></div>`;
+function tasteWord(x,y){if(x==null)return'';const a=x<-0.6?'sauer':x<-0.3?'leicht sauer':x>0.6?'bitter':x>0.3?'leicht bitter':'ausgewogen',b=y<-0.6?'dünn':y<-0.3?'eher dünn':y>0.6?'sehr kräftig':y>0.3?'kräftig':'';return a+(b?', '+b:'')}
+const remain=b=>{const used=beanShots(b.id).reduce((a,s)=>a+(s.dose||0),0);return b.weight?Math.max(0,b.weight-used):null};
+const remainTxt=b=>{const r=remain(b);return r==null?`${beanShots(b.id).length} Bezüge`:`noch ca. ${fmt(r,0)} g`};
+const timerMs=()=>timer.run?timer.acc+(performance.now()-timer.start):timer.acc;
+const fmtT=ms=>(ms/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+function goalTxt(){const S=D.settings,t=draft.time;if(timer.run||t==null)return[`Ziel ${S.tMin} bis ${S.tMax} s`,''];if(t<S.tMin)return[`Schneller als dein Ziel (${S.tMin} bis ${S.tMax} s)`,'off'];if(t>S.tMax)return[`Langsamer als dein Ziel (${S.tMin} bis ${S.tMax} s)`,'off'];return['Im Zielbereich','ok']}
+const sugCard=s=>`<section class="sug" aria-label="Vorschlag"><div class="sh"><span class="badge ${s.src.startsWith('Gelernt')?'lrn':''}">${esc(s.src)}</span><span class="lab">Vorschlag für den nächsten Bezug</span></div><h3>${esc(s.title)}</h3><p>${esc(s.detail)}</p><details><summary>Warum?</summary><p>${esc(s.why)}</p></details><button class="sec" data-act="apply">Vorschlag übernehmen</button></section>`;
+function viewShot(){
+ const S=D.settings,act=activeBeans();
+ if(!D.beans.length)return`<section class="empty"><h2>Leg deine erste Bohne an</h2><p>Jeder Bezug gehört zu einer Bohne. So lernt das Tagebuch, was bei welcher Bohne funktioniert.</p><button class="pri" data-act="newbean">Bohne anlegen</button><button class="sec" data-act="demo">Mit Beispieldaten ausprobieren</button></section>`;
+ if(!draft.beanId||!bean(draft.beanId))draft=newDraft();
+ const b=bean(draft.beanId);
+ if(!b)return`<section class="empty"><h2>Keine aktive Bohne</h2><p>Alle Bohnen sind als leer markiert. Leg eine neue Packung an.</p><button class="pri" data-act="newbean">Bohne anlegen</button></section>`;
+ curSug=draft.editId?null:suggest(b.id,draft.loc||curLoc());const ds=daysSince(b.roastDate),[gt,gc]=goalTxt(),list=act.includes(b)?act:[b,...act];
+ return`${draft.editId?`<div class="note warn">Du bearbeitest einen gespeicherten Bezug. <button class="link" data-act="canceledit">Abbrechen</button></div>`:''}
+ <section class="card"><label for="beansel" class="lab">Bohne</label><select id="beansel" data-f="beanId">${list.map(x=>`<option value="${esc(x.id)}"${x.id===b.id?' selected':''}>${esc(x.name)}${x.roaster?' · '+esc(x.roaster):''}${x.empty?' (leer)':''}</option>`).join('')}</select><span class="meta">${ds!=null?`Tag ${ds} nach Röstung`:'Röstdatum fehlt'} · ${remainTxt(b)}</span>
+ <span class="lab" style="margin-top:12px">Standort (Wasser)</span>${!locs().length?`<p class="small" style="margin:0 0 6px">Noch kein Standort angelegt. Jeder Standort steht für sein Wasser; die App lernt Geschmack und Sweet Spot pro Standort getrennt.</p><div class="row"><input id="locin" type="text" placeholder="Standort, z. B. Hamburg" autocomplete="off" style="flex:1"><button class="pri" data-act="saveloc">Anlegen</button></div>`:`<div class="seg locseg" role="radiogroup" aria-label="Standort">${locs().map(l=>`<button data-act="setloc" data-v="${esc(l)}" role="radio" aria-checked="${l===(draft.loc||curLoc())}" aria-pressed="${l===(draft.loc||curLoc())}">${esc(l)}</button>`).join('')}<button data-act="addloc" aria-label="Anderen Standort hinzufügen">+</button></div>`}${addingLoc&&locs().length?`<div class="row" style="margin-top:8px"><input id="locin" type="text" placeholder="Neuer Standort, z. B. Hamburg" autocomplete="off" style="flex:1"><button class="pri" data-act="saveloc">Hinzufügen</button></div>`:''}</section>
+ ${curSug?sugCard(curSug):''}
+ <section class="card"><div class="grid3">${stepper('grind','Mahlgrad','Stufe an der G2',draft.grind,' wide')}${stepper('dose','Dosis','g',draft.dose)}${stepper('yield','Ausbeute','g',draft.yield)}</div>
+ <div class="ratio"><span class="small">Brew Ratio</span><b class="tnum" id="ratio">${draft.dose&&draft.yield?'1 : '+fmt(draft.yield/draft.dose,2):'–'}</b></div>
+ <div class="row" style="margin-top:10px;justify-content:space-between"><div class="seg" role="group" aria-label="Sieb">${['1er','2er'].map(v=>`<button data-act="basket" data-v="${v}" aria-pressed="${draft.basket===v}">${v}</button>`).join('')}</div>
+ <label class="chk"><input type="checkbox" data-f="wdt"${draft.wdt?' checked':''}>WDT</label><label class="chk"><input type="checkbox" data-f="milk"${draft.milk?' checked':''}>Mit Milch</label></div></section>
+ <section class="card tmr" aria-label="Bezugs-Timer"><div class="tdisp tnum" id="tdisp">${fmtT(timerMs())}</div><div class="tgoal ${gc}" id="tgoal">${gt}</div>
+ <div class="trow"><button class="tbtn${timer.run?' stop':''}" id="tbtn" data-act="timer">${timer.run?'Stopp':'Start'}</button><button class="sec" data-act="treset">Zurücksetzen</button></div>
+ <label class="tman">Zeit von Hand <input id="in-time" data-f="time" inputmode="decimal" autocomplete="off" value="${draft.time==null?'':fmt(draft.time,1)}" placeholder="–"> s</label></section>
+ <section class="card"><span class="lab">Wie schmeckt er? Tippe auf die Fläche.</span>
+ <div class="pad" id="pad" role="img" aria-label="Geschmackskompass von sauer bis bitter und dünn bis kräftig"><i class="ax h"></i><i class="ax v"></i><i class="zone"></i><span class="pl t">kräftig</span><span class="pl b">dünn</span><span class="pl l">sauer</span><span class="pl r">bitter</span><b class="dot" id="dot" style="${draft.x==null?'display:none':`left:${(draft.x+1)*50}%;top:${(1-draft.y)*50}%`}"></b></div>
+ <p class="tw" id="tw">${draft.x==null?'Noch nicht eingeordnet':tasteWord(draft.x,draft.y)}</p>
+ <div class="stars" role="group" aria-label="Gesamtnote">${[1,2,3,4,5].map(i=>`<button data-act="star" data-v="${i}" class="${i<=draft.stars?'on':''}" aria-label="${i} Sterne">★</button>`).join('')}</div>
+ <div class="chips">${S.tags.map(t=>`<button class="chip" data-act="tag" data-v="${esc(t)}" aria-pressed="${draft.tags.includes(t)}">${esc(t)}</button>`).join('')}</div>
+ <label class="lab" for="in-note">Notiz</label><textarea id="in-note" data-f="note" placeholder="Zum Beispiel: süß im Abgang, nächstes Mal mehr Milch">${esc(draft.note)}</textarea></section>
+ <div class="err" id="saveerr" role="alert"></div><button class="pri big" data-act="save">${draft.editId?'Änderungen speichern':'Bezug speichern'}</button>`}
+function shotLine(s){const r=s.dose&&s.yield?s.yield/s.dose:null;return`Mahlgrad ${fmt(s.grind)} · ${fmt(s.dose)} g → ${fmt(s.yield)} g${r?` (1:${fmt(r,2)})`:''} · ${s.time!=null?fmt(s.time,1)+' s':'– s'}`}
+function viewLog(){
+ if(!D.shots.length)return`<section class="empty"><h2>Dein Tagebuch ist noch leer</h2><p>Jeder gespeicherte Bezug erscheint hier, mit Rezept, Geschmack und Notiz.</p><button class="pri" data-act="tab" data-v="shot">Ersten Bezug erfassen</button></section>`;
+ const sh=D.shots.filter(s=>(filterBean==='all'||s.beanId===filterBean)&&(filterLoc==='all'||s.loc===filterLoc)).sort((a,b)=>b.ts-a.ts);let last='',out='';
+ for(const s of sh){const d=new Date(s.ts),day=d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});if(day!==last){out+=`<div class="day">${day}</div>`;last=day}const b=bean(s.beanId);
+  out+=`<article class="item"><div class="hd"><b>${esc(b?b.name:'Unbekannte Bohne')}</b><span class="st" aria-label="${s.stars} Sterne">${s.stars?'★'.repeat(s.stars):'unbewertet'}</span></div><div class="rc tnum">${shotLine(s)}</div><div class="tx">${d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr · ${esc(s.loc||'')} · ${s.basket||'2er'}${s.wdt?' · WDT':''}${s.milk?' · mit Milch':''}${s.x!=null?' · '+tasteWord(s.x,s.y):''}${s.tags&&s.tags.length?' · '+esc(s.tags.join(', ')):''}${s.rule?' · nach Vorschlag „'+esc(RULES[s.rule]||s.rule)+'“':''}</div>${s.note?`<div class="tx" style="color:var(--ink);margin-top:4px">${esc(s.note)}</div>`:''}
+  <div class="acts"><button class="sec" data-act="tplshot" data-v="${esc(s.id)}">Wiederholen</button><button class="sec" data-act="editshot" data-v="${esc(s.id)}">Bearbeiten</button><button class="sec danger" data-act="delshot" data-v="${esc(s.id)}">Löschen</button></div></article>`}
+ return`<section class="card"><label class="lab" for="flt">Bohne filtern</label><select id="flt" data-x="filter"><option value="all">Alle Bohnen (${D.shots.length} Bezüge)</option>${D.beans.map(b=>`<option value="${esc(b.id)}"${filterBean===b.id?' selected':''}>${esc(b.name)} (${beanShots(b.id).length})</option>`).join('')}</select>${locs().length>1?`<label class="lab" for="lflt" style="margin-top:10px">Standort filtern</label><select id="lflt" data-x="lfilter"><option value="all">Alle Standorte</option>${locs().map(l=>`<option value="${esc(l)}"${filterLoc===l?' selected':''}>${esc(l)} (${D.shots.filter(s=>s.loc===l).length})</option>`).join('')}</select>`:''}</section>${out||'<p class="small">Für diese Bohne gibt es noch keine Bezüge.</p>'}`}
+function viewBeans(){
+ if(editBean){const b=editBean;return`<section class="card form"><h2>${bean(b.id)?'Bohne bearbeiten':'Neue Bohne'}</h2>
+ <div class="fl"><label class="lab" for="b-name">Name der Bohne *</label><input id="b-name" type="text" value="${esc(b.name)}" placeholder="Ethiopia Guji"><div class="err">${esc(beanErr)}</div></div>
+ <div class="fl"><label class="lab" for="b-roaster">Röster</label><input id="b-roaster" type="text" value="${esc(b.roaster)}" placeholder="Name der Rösterei"></div>
+ <div class="fl"><label class="lab" for="b-origin">Herkunft und Aufbereitung</label><input id="b-origin" type="text" value="${esc(b.origin)}" placeholder="Äthiopien, gewaschen"></div>
+ <div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="fl"><label class="lab" for="b-roast">Röstgrad</label><select id="b-roast">${['hell','mittel','dunkel'].map(r=>`<option${b.roast===r?' selected':''}>${r}</option>`).join('')}</select></div><div class="fl"><label class="lab" for="b-date">Röstdatum</label><input id="b-date" type="date" value="${esc(b.roastDate)}"></div>
+ <div class="fl"><label class="lab" for="b-weight">Packung (g)</label><input id="b-weight" inputmode="decimal" value="${b.weight??''}" placeholder="250"></div><div class="fl"><label class="lab" for="b-price">Preis (€)</label><input id="b-price" inputmode="decimal" value="${b.price!=null?fmt(b.price,2):''}" placeholder="14,90"></div></div>
+ <div class="row"><button class="pri" data-act="savebean">Speichern</button><button class="sec" data-act="cancelbean">Abbrechen</button>${bean(b.id)?`<button class="sec" data-act="emptybean" data-v="${esc(b.id)}">${b.empty?'Wieder aktiv':'Als leer markieren'}</button><button class="sec danger" data-act="delbean" data-v="${esc(b.id)}">Löschen</button>`:''}</div></section>`}
+ const card=b=>{const n=beanShots(b.id).length,ss=sweetSpot(b.id,curLoc()),ds=daysSince(b.roastDate),r=remain(b),low=r!=null&&r<D.settings.dose*3&&!b.empty;
+  return`<article class="item"${b.empty?' style="opacity:.7"':''}><div class="hd"><b>${esc(b.name)}</b><span class="tx">${esc(b.roast||'')}</span></div><div class="tx">${esc([b.roaster,b.origin].filter(Boolean).join(' · '))}</div>
+  <div class="kv"><div><span>Nach Röstung</span><b>${ds!=null?'Tag '+ds:'–'}</b></div><div><span>Rest</span><b>${b.empty?'leer':r!=null?fmt(r,0)+' g':'–'}</b></div><div><span>Bezüge</span><b>${n}</b></div><div><span>Sweet Spot ${esc(curLoc())}</span><b>${ss?fmt(ss.grind)+' · 1:'+fmt(ss.yield/ss.dose,2):'–'}</b></div></div>
+  ${low?`<div class="note warn">Bald leer: noch etwa ${Math.floor(r/D.settings.dose)} Bezüge.</div>`:''}<div class="acts">${b.empty?'':`<button class="sec" data-act="usebean" data-v="${esc(b.id)}">Für Bezug wählen</button>`}<button class="sec" data-act="editbean" data-v="${esc(b.id)}">Bearbeiten</button></div></article>`};
+ const a=activeBeans(),e=D.beans.filter(b=>b.empty);
+ return`<button class="pri big" data-act="newbean">Neue Bohne anlegen</button>${a.length?a.map(card).join(''):'<p class="small">Keine aktive Bohne.</p>'}${e.length?`<div class="day">Leer / archiviert</div>${e.map(card).join('')}`:''}${!D.beans.length?'<button class="sec big" data-act="demo">Mit Beispieldaten ausprobieren</button>':''}`}
+function viewLearn(){
+ if(!D.shots.length)return`<section class="empty"><h2>Noch nichts gelernt</h2><p>Nach den ersten Bezügen zeigt die App hier, wie deine Mühle bei jeder Bohne reagiert, wo dein Sweet Spot liegt und welche Vorschläge dir geholfen haben.</p></section>`;
+ const S=D.settings;if(!learnBean||!bean(learnBean))learnBean=draft.beanId&&bean(draft.beanId)?draft.beanId:D.shots[D.shots.length-1].beanId;
+ const bl=[...new Set(beanShots(learnBean).map(s=>s.loc))];if(!learnLoc||!bl.includes(learnLoc))learnLoc=bl.includes(curLoc())?curLoc():bl[0];
+ const b=bean(learnBean),sh=beanShots(learnBean,learnLoc),m=grindModel(learnBean),ss=sweetSpot(learnBean,learnLoc),ag=aging(learnBean,learnLoc),tMid=(S.tMin+S.tMax)/2;
+ let mc;if(m.valid){const g=(tMid-m.b)/m.m;mc=`<div class="big2 tnum">1 Stufe ≈ ${fmt(Math.abs(m.m*S.step))} s</div><p>Für ${fmt(tMid)} s bei 1:2 liegt der Mahlgrad etwa bei <b>${fmt(r1(g))}</b>.</p><p class="small">Aus ${m.n} Bezügen, Bestimmtheit R² ${fmt(m.r2,2)}. Die Zeit ist auf eine Ratio von 1:2 umgerechnet. Gilt für alle Standorte, weil das Wasser die Durchlaufzeit kaum beeinflusst.</p>`}
+ else if(m.n>=3&&m.distinct>1)mc=`<p>Die Daten widersprechen sich noch (zum Beispiel gröber, aber langsamer). Notiere Mahlgrad und Zeit möglichst genau, dann wird das Modell stabil.</p><p class="small">Prüfe auch in „Mehr“, ob die Mahlgrad-Richtung stimmt.</p>`;
+ else mc=`<p>Noch zu wenig Daten: Für das Modell braucht es mindestens 3 Bezüge mit Zeit und mindestens 2 verschiedenen Mahlgraden. Bisher: ${m.n} Bezüge, ${m.distinct||0} Mahlgrad(e).</p>`;
+ const agt=ag?(Math.abs(ag.perWeek)<0.05?'Der ideale Mahlgrad bleibt bisher stabil.':`Dein idealer Mahlgrad wandert um etwa ${fmt(Math.abs(ag.perWeek),2)} pro Woche ${(S.finerSmaller?ag.perWeek<0:ag.perWeek>0)?'feiner':'gröber'}.`)+` <span class="small">(aus ${ag.n} guten Bezügen)</span>`:'Noch zu wenig gut bewertete Bezüge (ab 3, mit Röstdatum).';
+ const rows=Object.keys(RULES).map(id=>({id,...ruleEff(null,id,learnLoc)})).filter(r=>r.n);
+ const p=globalPrefs(learnLoc),weeks=[...Array(8)].map((_,i)=>{const end=today().getTime()+DAY-i*7*DAY,st=end-7*DAY;return{l:i===0?'diese Woche':i===1?'letzte':'vor '+i+' Wo.',n:D.shots.filter(s=>s.loc===learnLoc&&s.ts>=st&&s.ts<end).length}}),wmax=Math.max(1,...weeks.map(w=>w.n));
+ const costs=D.shots.filter(s=>s.loc===learnLoc).slice(-30).map(s=>{const x=bean(s.beanId);return x&&x.price&&x.weight&&s.dose?s.dose*x.price/x.weight:null}).filter(c=>c!=null);
+ const fav=D.beans.map(x=>{const r=beanShots(x.id,learnLoc).filter(s=>s.stars>0);return{x,n:r.length,a:r.length?r.reduce((q,s)=>q+s.stars,0)/r.length:0}}).filter(o=>o.n>=3).sort((a,c)=>c.a-a.a)[0];
+ return`<section class="card"><label class="lab" for="lb">Bohne</label><select id="lb" data-x="learnbean">${D.beans.filter(x=>beanShots(x.id).length).map(x=>`<option value="${esc(x.id)}"${x.id===learnBean?' selected':''}>${esc(x.name)} (${beanShots(x.id).length})</option>`).join('')}</select><label class="lab" for="ll" style="margin-top:10px">Standort</label><select id="ll" data-x="learnloc">${bl.map(l=>`<option value="${esc(l)}"${l===learnLoc?' selected':''}>${esc(l)} (${beanShots(learnBean,l).length})</option>`).join('')}</select><p class="small" style="margin-top:6px">Sweet Spot, Alterung, Vorschläge und Vorlieben gelten für das Wasser am gewählten Standort.</p></section>
+ <section class="card"><h2>Deine Mühle bei dieser Bohne</h2>${mc}</section>
+ <section class="card"><h2>Sweet Spot in ${esc(learnLoc)}</h2>${ss?`<div class="kv"><div><span>Mahlgrad</span><b>${fmt(ss.grind)}</b></div><div><span>Rezept</span><b>${fmt(ss.dose)} → ${fmt(ss.yield)} g</b></div><div><span>Ratio</span><b>1:${fmt(ss.yield/ss.dose,2)}</b></div><div><span>Zeit</span><b>${fmt(ss.time,0)} s</b></div></div><p class="small" style="margin-top:8px">Gewichteter Schnitt deiner ${ss.n} Bezüge mit 4 oder 5 Sternen, neuere zählen mehr.</p>`:'<p>Noch kein Bezug mit 4 oder 5 Sternen.</p>'}</section>
+ <section class="card"><h2>Alterung der Bohne</h2><p>${agt}</p></section>
+ <section class="card"><h2>Mahlgrad und Bewertung je Bezug</h2><p class="small">Punkte: dunkler und größer = besser bewertet.</p><div class="fig" id="gfig"><svg id="gsvg" role="img" aria-label="Verlauf des Mahlgrads"></svg></div></section>
+ <section class="card"><h2>Haben die Vorschläge geholfen?</h2>${rows.length?`<table class="t"><thead><tr><th>Vorschlag</th><th class="r">Versuche</th><th class="r">Ø Sterne danach</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(RULES[r.id])}</td><td class="r">${r.n}</td><td class="r" style="color:${r.avg>0?'var(--ok)':r.avg<0?'var(--bad)':'inherit'}">${fmtD(r.avg)}</td></tr>`).join('')}</tbody></table><p class="small" style="margin-top:8px">Veränderung der Sterne gegenüber dem Bezug davor. Hilft eine Regel bei einer Bohne zweimal nicht, wählt die App die nächste Ursache.</p>`:'<p>Noch keine Daten. Tippe beim Bezug auf „Vorschlag übernehmen“, dann misst die App, ob es besser wurde.</p>'}</section>
+ <section class="card"><h2>Über alle Bohnen in ${esc(learnLoc)}</h2><div class="kv"><div><span>Deine Lieblings-Ratio</span><b>${p?'1:'+fmt(p.ratio,2):'–'}</b></div><div><span>Ø Zeit Lieblingsbezüge</span><b>${p&&p.time?fmt(p.time,0)+' s':'–'}</b></div><div><span>Ø Kosten pro Bezug</span><b>${costs.length?(costs.reduce((a,c)=>a+c,0)/costs.length).toLocaleString('de-DE',{style:'currency',currency:'EUR'}):'–'}</b></div><div><span>Lieblingsbohne</span><b style="font-size:15px">${fav?esc(fav.x.name):'–'}</b></div></div>
+ <div class="bars" style="margin-top:14px"><span class="lab">Bezüge pro Woche</span>${weeks.map(w=>`<div class="br"><span>${w.l}</span><div class="tr"><div class="fl2" style="width:${w.n/wmax*100}%"></div></div><span class="n tnum">${w.n}</span></div>`).join('')}</div></section>`}
+function viewMore(){const S=D.settings,now=Date.now(),inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})(),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const mt=D.maint.map(m=>{const n=D.shots.filter(s=>s.ts>m.last).length,d=Math.floor((now-m.last)/DAY),due=m.unit==='shots'?n>=m.every:d>=m.every,left=m.unit==='shots'?m.every-n:m.every-d;
+  return`<div class="mt"><div><div class="nm">${esc(m.name)}</div><div class="small">${due?'<span class="danger">Fällig</span>':'noch '+left+(m.unit==='shots'?' Bezüge':' Tage')} · alle <input data-m="${esc(m.id)}" inputmode="numeric" value="${m.every}" aria-label="Intervall ${esc(m.name)}"> ${m.unit==='shots'?'Bezüge':'Tage'}</div></div><button class="${due?'pri':'sec'}" data-act="maintdone" data-v="${esc(m.id)}">Erledigt</button></div>`}).join('');
+ return`${inFrame?`<div class="note warn">Das ist die Vorschau in Claude. Hier kann der Speicher fehlen oder geleert werden. Für dein Handy installierst du die Offline-Version (Anleitung unten).</div>`:''}
+ <section class="card"><h2>Wartung</h2>${mt}<p class="small">Richtwerte, die du anpassen kannst. Die Angaben von Zuriga in der Anleitung gehen vor.</p></section>
+ <section class="card"><h2>Standorte</h2><p class="small">Jeder Standort hat eigenes Wasser. Die App lernt Geschmack und Sweet Spot pro Standort getrennt. Zum Umbenennen den Namen ändern.</p>${locs().length?'':'<p>Noch keine Standorte. Lege sie auf dem Bezug-Screen an.</p>'}${locs().map(l=>`<div class="mt"><input type="text" data-r="${esc(l)}" value="${esc(l)}" aria-label="Standort ${esc(l)} umbenennen" style="width:auto;flex:1"><span class="small">${D.shots.filter(s=>s.loc===l).length} Bezüge${l===curLoc()?' · aktuell':''}</span>${locs().length>1?`<button class="sec danger" data-act="delloc" data-v="${esc(l)}" aria-label="Standort ${esc(l)} entfernen" style="min-height:36px;padding:4px 10px">Entfernen</button>`:''}</div>`).join('')}</section>
+ <section class="card"><h2>Einstellungen</h2><div class="set">
+ <label for="s-dose">Standard-Dosis (g)</label><input id="s-dose" data-s="dose" inputmode="decimal" value="${fmt(S.dose,1)}">
+ <label for="s-ratio">Standard-Ratio (1:x)</label><input id="s-ratio" data-s="ratio" inputmode="decimal" value="${fmt(S.ratio,2)}">
+ <label for="s-step">Schritt Mahlgrad (+/−)</label><input id="s-step" data-s="step" inputmode="decimal" value="${fmt(S.step,2)}">
+ <label for="s-tmin">Zielzeit von (s)</label><input id="s-tmin" data-s="tMin" inputmode="numeric" value="${S.tMin}">
+ <label for="s-tmax">Zielzeit bis (s)</label><input id="s-tmax" data-s="tMax" inputmode="numeric" value="${S.tMax}"></div>
+ <label class="chk" style="margin-top:8px"><input type="checkbox" data-s="finerSmaller"${S.finerSmaller?' checked':''}>Kleinere Zahl an der Mühle = feiner</label>
+ <label class="lab" for="s-tags" style="margin-top:8px">Geschmacks-Tags (mit Komma getrennt)</label><textarea id="s-tags" data-s="tags">${esc(S.tags.join(', '))}</textarea></section>
+ <section class="card"><h2>Gerät</h2><p>Zuriga E2-S Generation 2: 93 °C und 9 bar fest eingestellt, Vibrationspumpe mit sanftem Druckaufbau (etwa 9 s), Start und Stopp von Hand, 58-mm-Siebträger.</p><p>Mühle: Zuriga G2 Grind by Weight. Die Dosis wird als Standard vorbelegt.</p></section>
+ <section class="card"><h2>Daten und Backup</h2><p class="small">${storeOK?'Alle Daten liegen nur auf diesem Gerät.':'<span class="danger">Speichern ist hier gerade nicht möglich. Exportiere ein Backup, bevor du die App schließt.</span>'} ${persisted===true?'Der Browser hat dauerhaften Speicher zugesagt.':persisted===false?'Dauerhafter Speicher ist nicht zugesagt; exportiere regelmäßig ein Backup.':''}</p>
+ <div class="row" style="margin-top:8px"><button class="pri" data-act="expjson">Backup exportieren</button><button class="sec" data-act="impjson">Backup importieren</button><button class="sec" data-act="expcsv">Als CSV exportieren</button><button class="sec" data-act="copyjson">Backup kopieren</button></div>
+ <div class="row" style="margin-top:8px">${D.beans.some(b=>b.demo)?'<button class="sec" data-act="demorm">Beispieldaten entfernen</button>':'<button class="sec" data-act="demo">Beispieldaten laden</button>'}<button class="sec danger" data-act="wipe">Alle Daten löschen</button></div><div id="copybox"></div></section>
+ <section class="card"><h2>Auf dem Handy installieren</h2>${standalone?'<p class="okn note">Die App ist installiert und läuft offline.</p>':''}<p><b>iPhone:</b> Seite in Safari öffnen, Teilen-Symbol, „Zum Home-Bildschirm“.</p><p><b>Android:</b> Seite in Chrome öffnen, Menü (drei Punkte), „App installieren“ oder „Zum Startbildschirm hinzufügen“.</p><p class="small">Danach startet die App vom Home-Bildschirm und funktioniert ohne Internet. Daten installierter Apps bleiben erhalten, auch wenn du sie länger nicht nutzt.</p></section>
+ <section class="card"><h2>Worauf die Vorschläge beruhen</h2><ol class="k"><li><b>Extraktion und Stärke sind zwei Größen.</b> Sauer heißt unterextrahiert, bitter überextrahiert; die Ratio verschiebt beides.</li><li><b>Sauer und bitter zugleich</b> deutet auf Channeling: zuerst die Puckvorbereitung, nicht der Mahlgrad.</li><li><b>Feiner hilft nur bis zu einer Grenze.</b> Danach steigen Channeling und Streuung (Cameron et al. 2020).</li><li><b>Eine Variable pro Bezug.</b> Die Schrittgröße und deinen Geschmack lernt die App aus deinen Daten.</li></ol>
+ <p class="small">Quellen: <a href="https://www.baristahustle.com/?p=2185">Barista Hustle, Espresso Compass</a> · <a href="https://www.osti.gov/pages/servlets/purl/1973594">Cameron et al., Matter 2020</a> · <a href="https://static1.squarespace.com/static/584f6bbef5e23149e5522201/t/59a5e977c534a545652c48f8/1504045435759/SCAE_Gold_Cup_European_Extraction_Preferences.pdf">SCAE Gold Cup</a> · <a href="https://kaffeemacher.de/blogs/kaffeewissen/zuriga-test">Kaffeemacher, Zuriga-Test</a></p></section>`}
+const VIEWS={shot:[viewShot,'Neuer Bezug'],log:[viewLog,'Tagebuch'],beans:[viewBeans,'Bohnen'],learn:[viewLearn,'Gelernt'],more:[viewMore,'Mehr']};
+const maintDue=()=>D.maint.filter(m=>m.unit==='shots'?D.shots.filter(s=>s.ts>m.last).length>=m.every:Math.floor((Date.now()-m.last)/DAY)>=m.every).length;
+function render(){const[fn,t]=VIEWS[tab];$('#ttl').textContent=t;{const l=(tab==='shot'&&draft.loc)||curLoc();$('#sub').textContent='Zuriga E2-S'+(l?' · '+l:'')}$('#main').innerHTML=fn();
+ document.querySelectorAll('.tabs button').forEach(b=>{b.setAttribute('aria-current',b.dataset.v===tab?'page':'false');const old=b.querySelector('.bd');if(old)old.remove()});
+ const n=maintDue();if(n){const b=document.querySelector('.tabs [data-v=more]');const s=document.createElement('span');s.className='bd';s.textContent=n;b.appendChild(s)}
+ if(tab==='learn')drawChart()}
+
+/* ---------- Diagramm ---------- */
+let ro=null;function drawChart(){const s=$('#gsvg');if(!s)return;const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const sh=beanShots(learnBean,learnLoc).filter(x=>x.grind!=null);if(sh.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" font-size="13">Ab 2 Bezügen mit Mahlgrad</text>`;return}
+ const g=sh.map(x=>x.grind),lo=Math.min(...g),hi=Math.max(...g),pad=(hi-lo)*0.15||0.5,y0=lo-pad,y1=hi+pad,L=36,R=10,T=10,B=22,X=i=>L+(W-L-R)*(sh.length===1?0.5:i/(sh.length-1)),Y=v=>T+(H-T-B)*(1-(v-y0)/(y1-y0));
+ const ticks=[lo,(lo+hi)/2,hi].filter((v,i,a)=>a.indexOf(v)===i);let o=ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${fmt(r1(v))}</text>`).join('');
+ o+=`<polyline fill="none" stroke="var(--line)" stroke-width="2" points="${sh.map((x,i)=>X(i)+','+Y(x.grind)).join(' ')}"/>`;
+ o+=sh.map((x,i)=>{const st=x.stars||0;return`<circle cx="${X(i)}" cy="${Y(x.grind)}" r="${3+st*1.2}" fill="${st>=4?'var(--wal)':st?'var(--cre)':'var(--card)'}" stroke="var(--wal)" stroke-width="1.5" opacity="${st?0.4+st*0.12:1}"/>`}).join('');
+ o+=`<text x="${L}" y="${H-4}" font-size="11" fill="var(--mut)">erster Bezug</text><text x="${W-R}" y="${H-4}" font-size="11" fill="var(--mut)" text-anchor="end">letzter</text>`;s.innerHTML=o};
+ draw();if(ro)ro.disconnect();ro=new ResizeObserver(draw);ro.observe(s)}
+
+/* ---------- Dialog, Toast, Dateien ---------- */
+function ask(title,text,ok='OK',danger=false){return new Promise(res=>{const m=$('#modal');$('#mt').textContent=title;$('#mx').textContent=text;const b=$('#mok');b.textContent=ok;b.className=danger?'pri danger':'pri';if(danger){b.style.background='var(--bad)';b.style.borderColor='var(--bad)';b.style.color='#fff'}else{b.style.cssText=''}
+ m.hidden=false;b.focus();const done=v=>{m.hidden=true;b.onclick=$('#mno').onclick=m.onclick=null;res(v)};b.onclick=()=>done(true);$('#mno').onclick=()=>done(false);m.onclick=e=>{if(e.target===m)done(false)}})}
+let tt=0;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+async function saveFile(name,text,type){
+ if(DL){try{await DL.save({filename:name,data:text});return}catch(e){toast('Speichern abgebrochen');return}}
+ const blob=new Blob([text],{type});
+ try{const f=new File([blob],name,{type});if(navigator.canShare&&navigator.canShare({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){await navigator.share({files:[f],title:name});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000);toast('Datei wird gespeichert')}catch(e){toast('Download nicht möglich. Nutze „Backup kopieren“.')}}
+const stamp=()=>isoLocal(new Date());
+function csv(){const c=v=>{const s=v==null?'':String(v);return/[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},n=v=>v==null?'':String(r2(v)).replace('.',',');
+ const h=['Datum','Standort','Bohne','Röster','Röstdatum','Mahlgrad','Dosis g','Ausbeute g','Ratio','Zeit s','Sieb','WDT','Milch','Sauer(-)/Bitter(+)','Dünn(-)/Kräftig(+)','Sterne','Tags','Notiz','Vorschlag'];
+ return'﻿'+[h.join(';'),...[...D.shots].sort((a,b)=>a.ts-b.ts).map(s=>{const b=bean(s.beanId)||{};return[new Date(s.ts).toLocaleString('de-DE'),s.loc,b.name,b.roaster,b.roastDate,n(s.grind),n(s.dose),n(s.yield),s.dose&&s.yield?n(s.yield/s.dose):'',n(s.time),s.basket,s.wdt?'ja':'nein',s.milk?'ja':'nein',n(s.x),n(s.y),s.stars||'',(s.tags||[]).join(', '),s.note,s.rule?RULES[s.rule]:''].map(c).join(';')})].join('\n')}
+
+/* ---------- Beispieldaten ---------- */
+function demo(){if(!curLoc()){D.settings.loc='Beispielort';(D.settings.locList||(D.settings.locList=[])).push('Beispielort');draft.loc='Beispielort'}const t0=today().getTime(),at=(d,h=8,m=0)=>t0-d*DAY+h*36e5+m*6e4;
+ const g={id:uid(),name:'Ethiopia Guji (Beispiel)',roaster:'Beispiel-Rösterei',origin:'Äthiopien, gewaschen',roast:'hell',roastDate:isoLocal(new Date(t0-20*DAY)),weight:250,price:14.9,demo:true},
+ br={id:uid(),name:'Brasil Cerrado (Beispiel)',roaster:'Beispiel-Rösterei',origin:'Brasilien, natural',roast:'mittel',roastDate:isoLocal(new Date(t0-14*DAY)),weight:500,price:19.5,demo:true};
+ const mk=(b,arr)=>{let prev=null;return arr.map(([d,gr,dose,y,t,x,yy,st,tags,rule],i)=>{const s={id:uid()+i,loc:curLoc(),beanId:b.id,ts:at(d,8,i*3),grind:gr,dose,yield:y,time:t,basket:'2er',wdt:true,milk:false,x,y:yy,stars:st,tags,note:'',rule,prev:rule?prev:null,demo:true};prev=s.id;return s})};
+ const sg=mk(g,[[11,12,18,36,21,-0.7,-0.4,2,['Zitrus'],null],[10,11.5,18,36,24,-0.5,-0.2,3,['Zitrus','Beere'],'finer'],[9,11,18,36,27,-0.2,0.1,4,['Beere','Süß'],'finer'],[8,11,18,40,29,0,0,5,['Beere','Karamell','Süß'],null],[7,11,18,40,28,0.1,0,4,['Beere','Süß'],'keep'],[6,10.5,18,40,31,0.45,0.2,3,['Schokolade'],null],[5,11,18,40,29,0.05,0.05,5,['Beere','Karamell'],'coarser'],[3,10.5,18,40,30,-0.1,0,4,['Süß','Rund'],null],[2,10.5,18,40,31,0,0.1,5,['Beere','Süß','Rund'],'keep'],[1,10.5,18,40,27,-0.4,-0.1,3,['Zitrus'],null]]);
+ const sb=mk(br,[[6,14,18,36,24,0.2,0.3,3,['Schokolade','Nuss'],null],[5,14,18,36,22,-0.1,0.2,4,['Schokolade','Nuss'],null],[4,14,18,34,21,0,0.45,3,['Schokolade','Adstringierend'],null],[2,13.5,18,36,25,0,0.1,4,['Schokolade','Karamell'],'longer-strength']]);
+ D.beans.push(g,br);D.shots.push(...sg,...sb);save();draft=newDraft(g.id);saveDraft();toast('Beispieldaten geladen')}
+
+/* ---------- Aktionen ---------- */
+const STEP={grind:()=>D.settings.step,dose:()=>0.1,yield:()=>1};
+function upd(){const r=$('#ratio');if(r)r.textContent=draft.dose&&draft.yield?'1 : '+fmt(draft.yield/draft.dose,2):'–';const td=$('#tdisp');if(td&&!timer.run)td.textContent=fmtT(timerMs());const g=$('#tgoal');if(g){const[t,c]=goalTxt();g.textContent=t;g.className='tgoal '+c}}
+function tick(){const td=$('#tdisp');if(td)td.textContent=fmtT(timerMs());if(timer.run)timer.raf=requestAnimationFrame(tick)}
+async function startStop(){const b=$('#tbtn');if(!timer.run){timer.run=true;timer.start=performance.now();try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}tick()}
+ else{timer.acc+=performance.now()-timer.start;timer.run=false;cancelAnimationFrame(timer.raf);draft.time=r1(timer.acc/1000);saveDraft();try{wake&&wake.release()}catch(e){}wake=null;const i=$('#in-time');if(i)i.value=fmt(draft.time,1)}
+ if(b){b.textContent=timer.run?'Stopp':'Start';b.classList.toggle('stop',timer.run)}upd()}
+function resetTimer(){if(timer.run){cancelAnimationFrame(timer.raf);try{wake&&wake.release()}catch(e){}}timer.run=false;timer.acc=0;draft.time=null;saveDraft();const i=$('#in-time');if(i)i.value='';const b=$('#tbtn');if(b){b.textContent='Start';b.classList.remove('stop')}upd()}
+function saveShot(){const err=$('#saveerr');if(timer.run)startStop();
+ if(!bean(draft.beanId)){err.textContent='Wähle zuerst eine Bohne.';return}if(!(draft.dose>0)||!(draft.yield>0)){err.textContent='Trage Dosis und Ausbeute ein.';return}if(!(draft.loc||curLoc())){err.textContent='Lege oben zuerst einen Standort an.';const i=$('#locin');if(i){i.scrollIntoView({block:'center'});i.focus()}return}
+ const base={loc:draft.loc||curLoc(),beanId:draft.beanId,grind:draft.grind,dose:draft.dose,yield:draft.yield,time:draft.time,basket:draft.basket,wdt:!!draft.wdt,milk:!!draft.milk,x:draft.x,y:draft.y,stars:draft.stars,tags:[...draft.tags],note:draft.note.trim(),rule:draft.rule,prev:draft.prev};
+ if(draft.editId){const s=shotById(draft.editId);if(s)Object.assign(s,base);toast('Änderungen gespeichert')}else{D.shots.push({id:uid(),ts:Date.now(),...base});toast(draft.stars?'Bezug gespeichert':'Gespeichert. Tipp: bewerten hilft beim Lernen')}
+ save();const bid=draft.beanId;timer.acc=0;draft=newDraft(bid);saveDraft();render();scrollTo({top:0,behavior:'smooth'})}
+function setLoc(v){v=String(v||'').trim();if(!v){render();return}const LL=D.settings.locList||(D.settings.locList=[]);if(!LL.includes(v)){LL.push(v);save()}if(draft.editId){draft.loc=v}else{D.settings.loc=v;save();const keep={time:draft.time,x:draft.x,y:draft.y,stars:draft.stars,tags:draft.tags,note:draft.note};draft={...newDraft(draft.beanId),...keep}}saveDraft();render();toast('Standort: '+v)}
+function readBean(){const v=id=>$(id).value.trim();return{...editBean,name:v('#b-name'),roaster:v('#b-roaster'),origin:v('#b-origin'),roast:$('#b-roast').value,roastDate:$('#b-date').value,weight:num(v('#b-weight')),price:num(v('#b-price'))}}
+async function act(a,t){const v=t.dataset.v;
+ switch(a){
+ case'tab':tab=v;editBean=null;render();scrollTo(0,0);break;
+ case'inc':{const f=t.dataset.f,d=+t.dataset.d,base=draft[f]??(f==='dose'?D.settings.dose:f==='yield'?r1(D.settings.dose*D.settings.ratio):0);draft[f]=Math.max(0,r2(base+d*STEP[f]()));const i=$('#in-'+f);if(i)i.value=fmt(draft[f],2);saveDraft();upd();break}
+ case'basket':draft.basket=v;saveDraft();render();break;
+ case'timer':startStop();break;case'treset':resetTimer();break;
+ case'star':draft.stars=draft.stars===+v?0:+v;saveDraft();document.querySelectorAll('.stars button').forEach((b,i)=>b.classList.toggle('on',i<draft.stars));break;
+ case'tag':draft.tags=draft.tags.includes(v)?draft.tags.filter(x=>x!==v):[...draft.tags,v];t.setAttribute('aria-pressed',draft.tags.includes(v));saveDraft();break;
+ case'apply':if(curSug){const s=curSug.vals;for(const k of['grind','dose','yield'])if(s[k]!=null)draft[k]=s[k];if(s.wdt)draft.wdt=true;draft.rule=curSug.id;draft.prev=s.prev||null;saveDraft();render();toast('Vorschlag übernommen')}break;
+ case'save':saveShot();break;
+ case'setloc':addingLoc=false;setLoc(v);break;
+ case'delloc':{const to=locs().find(x=>x!==v),n=D.shots.filter(s=>s.loc===v).length;if(!to)break;if(!await ask(`${v} entfernen?`,n?`Die ${n} Bezüge von ${v} werden ${to} zugeordnet.`:'Der Standort wird aus der Liste entfernt.','Entfernen',true))break;D.shots.forEach(s=>{if(s.loc===v)s.loc=to});D.settings.locList=(D.settings.locList||[]).filter(x=>x!==v);if(D.settings.loc===v)D.settings.loc=to;if(draft.loc===v){draft.loc=to;saveDraft()}if(filterLoc===v)filterLoc='all';if(learnLoc===v)learnLoc=null;save();render();toast(v+' entfernt');break}
+ case'addloc':addingLoc=!addingLoc;render();if(addingLoc){const i=$('#locin');if(i)i.focus()}break;
+ case'saveloc':{const i=$('#locin');const nv=i?i.value.trim():'';if(!nv){i&&i.focus();break}addingLoc=false;setLoc(nv);break}
+ case'canceledit':timer.acc=0;draft=newDraft(draft.beanId);saveDraft();render();break;
+ case'newbean':tab='beans';beanErr='';editBean={id:uid(),name:'',roaster:'',origin:'',roast:'mittel',roastDate:isoLocal(today()),weight:250,price:null};render();scrollTo(0,0);break;
+ case'editbean':beanErr='';editBean={...bean(v)};render();scrollTo(0,0);break;
+ case'cancelbean':editBean=null;beanErr='';render();break;
+ case'savebean':{const b=readBean();if(!b.name){beanErr='Gib der Bohne einen Namen.';editBean=b;render();$('#b-name').focus();break}const i=D.beans.findIndex(x=>x.id===b.id);if(i>=0)D.beans[i]=b;else{D.beans.push(b);draft=newDraft(b.id);saveDraft()}save();editBean=null;beanErr='';render();toast('Bohne gespeichert');break}
+ case'emptybean':{const b=bean(v);b.empty=!b.empty;save();editBean=null;if(b.empty&&draft.beanId===b.id){draft=newDraft();saveDraft()}render();break}
+ case'delbean':{const n=beanShots(v).length;if(!await ask('Bohne löschen?',n?`Damit werden auch ${n} Bezüge dieser Bohne gelöscht. Tipp: „Als leer markieren“ behält das Gelernte.`:'Die Bohne wird entfernt.','Löschen',true))break;D.beans=D.beans.filter(b=>b.id!==v);D.shots=D.shots.filter(s=>s.beanId!==v);save();editBean=null;if(draft.beanId===v){draft=newDraft();saveDraft()}render();break}
+ case'usebean':timer.acc=0;draft=newDraft(v);saveDraft();tab='shot';render();scrollTo(0,0);break;
+ case'editshot':{const s=shotById(v);if(!s)break;draft={...s,tags:[...(s.tags||[])],note:s.note||'',editId:s.id};timer.run=false;timer.acc=(s.time||0)*1000;saveDraft();tab='shot';render();scrollTo(0,0);break}
+ case'tplshot':{const s=shotById(v);if(!s)break;timer.acc=0;draft={...newDraft(s.beanId),grind:s.grind,dose:s.dose,yield:s.yield,basket:s.basket||'2er',wdt:!!s.wdt};saveDraft();tab='shot';render();scrollTo(0,0);break}
+ case'delshot':if(await ask('Bezug löschen?','Der Bezug wird endgültig aus dem Tagebuch entfernt.','Löschen',true)){D.shots=D.shots.filter(s=>s.id!==v);save();render();toast('Bezug gelöscht')}break;
+ case'maintdone':{const m=D.maint.find(x=>x.id===v);if(m){m.last=Date.now();save();render();toast(m.name+': erledigt')}break}
+ case'expjson':saveFile(`espresso-tagebuch-${stamp()}.json`,JSON.stringify(D,null,1),'application/json');break;
+ case'expcsv':saveFile(`espresso-tagebuch-${stamp()}.csv`,csv(),'text/csv');break;
+ case'copyjson':{const txt=JSON.stringify(D);try{await navigator.clipboard.writeText(txt);toast('Backup in die Zwischenablage kopiert')}catch(e){const box=$('#copybox');box.innerHTML='<p class="small" style="margin-top:10px">Text markieren und kopieren:</p><textarea readonly style="min-height:120px"></textarea>';const ta=box.querySelector('textarea');ta.value=txt;ta.focus();ta.select()}break}
+ case'impjson':$('#file').click();break;
+ case'demo':demo();tab='shot';render();break;
+ case'demorm':{const ids=new Set(D.beans.filter(b=>b.demo).map(b=>b.id));D.beans=D.beans.filter(b=>!ids.has(b.id));D.shots=D.shots.filter(s=>!ids.has(s.beanId));if(!D.shots.some(s=>s.loc==='Beispielort')){D.settings.locList=(D.settings.locList||[]).filter(x=>x!=='Beispielort');if(D.settings.loc==='Beispielort')D.settings.loc=D.settings.locList[0]||''}save();if(ids.has(draft.beanId)||draft.loc==='Beispielort'){draft=newDraft();saveDraft()}render();toast('Beispieldaten entfernt');break}
+ case'wipe':if(await ask('Alle Daten löschen?','Bohnen, Bezüge und Einstellungen werden auf diesem Gerät gelöscht. Exportiere vorher ein Backup, wenn du sie behalten willst.','Alles löschen',true)){D=DEF();save();timer.acc=0;draft=newDraft();saveDraft();render();toast('Alle Daten gelöscht')}break;
+ }}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t)act(t.dataset.act,t)});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.f&&tab==='shot'){const f=t.dataset.f;if(f==='beanId')return;if(f==='note')draft.note=t.value;else if(f==='wdt'||f==='milk')draft[f]=t.checked;else{draft[f]=num(t.value);if(f==='time'&&!timer.run)timer.acc=(draft.time||0)*1000}saveDraft();upd()}
+ if(t.dataset.m){const m=D.maint.find(x=>x.id===t.dataset.m),n=num(t.value);if(m&&n>0){m.every=Math.round(n);save()}}
+ if(t.dataset.s){const k=t.dataset.s,S=D.settings;if(k==='tags')S.tags=t.value.split(',').map(x=>x.trim()).filter(Boolean);else if(k==='finerSmaller')S.finerSmaller=t.checked;else{const n=num(t.value);if(n!=null&&n>0)S[k]=n}save()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.f==='beanId'){timer.acc=0;draft=newDraft(t.value);saveDraft();render()}
+ if(t.dataset.x==='filter'){filterBean=t.value;render()}
+ if(t.dataset.x==='lfilter'){filterLoc=t.value;render()}
+ if(t.dataset.x==='learnloc'){learnLoc=t.value;render()}
+ if(t.dataset.r!=null){const o=t.dataset.r,n=t.value.trim();if(n&&n!==o){D.shots.forEach(s=>{if(s.loc===o)s.loc=n});if(D.settings.loc===o)D.settings.loc=n;D.settings.locList=[...new Set((D.settings.locList||[]).map(x=>x===o?n:x))];if(draft.loc===o){draft.loc=n;saveDraft()}if(filterLoc===o)filterLoc=n;if(learnLoc===o)learnLoc=n;save();toast('Standort umbenannt')}render()}
+ if(t.dataset.x==='learnbean'){learnBean=t.value;learnLoc=null;render()}
+ if(t.dataset.m||t.dataset.s)render()});
+document.addEventListener('pointerdown',e=>{const p=e.target.closest('#pad');if(!p)return;e.preventDefault();const set=ev=>{const r=p.getBoundingClientRect(),x=Math.max(-1,Math.min(1,((ev.clientX-r.left)/r.width)*2-1)),y=Math.max(-1,Math.min(1,1-((ev.clientY-r.top)/r.height)*2));draft.x=r2(x);draft.y=r2(y);const d=$('#dot');d.style.display='block';d.style.left=(x+1)*50+'%';d.style.top=(1-y)*50+'%';$('#tw').textContent=tasteWord(draft.x,draft.y)};
+ set(e);try{p.setPointerCapture(e.pointerId)}catch(_){}const mv=ev=>set(ev),up=()=>{p.removeEventListener('pointermove',mv);p.removeEventListener('pointerup',up);p.removeEventListener('pointercancel',up);saveDraft()};p.addEventListener('pointermove',mv);p.addEventListener('pointerup',up);p.addEventListener('pointercancel',up)});
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=async()=>{let o;try{o=JSON.parse(rd.result)}catch(_){toast('Die Datei ist kein gültiges Backup.');return}
+ if(!o||!Array.isArray(o.beans)||!Array.isArray(o.shots)){toast('Die Datei ist kein Backup dieser App.');return}
+ if(await ask('Backup einspielen?',`Das Backup enthält ${o.beans.length} Bohnen und ${o.shots.length} Bezüge. Die aktuellen Daten auf diesem Gerät werden ersetzt.`,'Ersetzen',true)){D=norm(o);save();draft=newDraft();saveDraft();render();toast('Backup eingespielt')}};rd.readAsText(f);e.target.value=''});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='locin'){e.preventDefault();const b=document.querySelector('[data-act=saveloc]');if(b)b.click();return}if(e.key==='Escape'&&!$('#modal').hidden)$('#mno').click()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&timer.run&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})});
+
+/* ---------- Start ---------- */
+render();
+try{if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().then(p=>{persisted=p}).catch(()=>{})}catch(e){}
+try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>

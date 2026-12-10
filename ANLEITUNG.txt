@@ -1,0 +1,35 @@
+Espresso-Tagebuch – Offline-App für iPhone und Android
+=====================================================
+
+Damit die App offline auf dem Handy läuft, muss dieser Ordner einmal im
+Internet liegen (kostenlos). Danach installierst du sie vom Handy aus. Ab dann
+startet sie vom Home-Bildschirm und braucht kein Internet mehr.
+
+1. Hochladen (einmalig, ca. 5 Minuten, am Computer)
+   Variante GitHub Pages (kostenlos, dauerhaft):
+   a) Auf github.com ein kostenloses Konto anlegen.
+   b) "New repository" -> Name z. B. "espresso" -> Public -> Create.
+   c) "uploading an existing file" anklicken und ALLE Dateien aus diesem
+      Ordner hineinziehen (index.html, sw.js, manifest.webmanifest, die Icons).
+      -> "Commit changes".
+   d) Settings -> Pages -> Source: "Deploy from a branch", Branch "main",
+      Ordner "/ (root)" -> Save.
+   e) Nach 1–2 Minuten steht oben die Adresse, z. B.
+      https://DEINNAME.github.io/espresso/
+
+   Variante Netlify: app.netlify.com/drop öffnen, Ordner hineinziehen und
+   danach mit einem kostenlosen Konto "beanspruchen" (ohne Konto wird die
+   Seite nach kurzer Zeit wieder gelöscht).
+
+2. Auf dem Handy installieren
+   iPhone:  Adresse in Safari öffnen -> Teilen-Symbol -> "Zum Home-Bildschirm".
+   Android: Adresse in Chrome öffnen -> Menü (drei Punkte) -> "App installieren".
+
+3. Wichtig
+   - Die Daten liegen nur auf deinem Handy. Exportiere ab und zu unter
+     "Mehr -> Backup exportieren" eine Sicherung (z. B. in iCloud Drive /
+     Google Drive). Bei einem neuen Handy spielst du sie mit
+     "Backup importieren" wieder ein.
+   - Updates: Wenn du neue Dateien hochlädst, holt sich die App die neue
+     Version beim nächsten Start mit Internet automatisch. Deine Daten
+     bleiben erhalten.
