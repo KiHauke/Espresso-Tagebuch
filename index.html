@@ -175,6 +175,8 @@ ol.k{padding-left:20px;margin:6px 0}
 .hlp{margin:0 0 12px}.hlp b{display:block;font-size:15px;font-weight:600}.hlp span{display:block;font-size:15px;color:var(--mut)}
 .phc{background:var(--tintS);border-radius:12px;padding:12px;margin:0 0 16px}.phc button{width:100%}.phc p{margin:8px 0 0}.fromph{box-shadow:inset 0 0 0 1.5px var(--ok)!important}
 .phl{margin-top:10px}.phl .chip{width:auto;text-align:left}
+.stc>summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;list-style:none}.stc>summary::-webkit-details-marker{display:none}.stc>summary::before{content:none}.stc>summary h2{flex:1;margin:0;color:var(--ink)}.stc>summary .chev{flex:none;font-size:24px;line-height:1;color:var(--mut);transition:transform .25s}.stc[open]>summary .chev{transform:rotate(90deg)}
+@media(prefers-reduced-motion:reduce){.stc>summary .chev{transition:none}}
 .lex .tipp{border-left:3px solid var(--wal);padding-left:10px}
 /* ---------- Animationen ---------- */
 @keyframes spop{0%{transform:scale(1)}45%{transform:scale(1.45) rotate(-8deg)}100%{transform:scale(1)}}
@@ -753,7 +755,8 @@ const STORE=[
  {t:'Bohnenbehälter und Mühle sauber halten',x:'Schon beim Einfüllen legt sich ein feiner Ölfilm an den Bohnenbehälter, und in der Mühle bleiben Kaffeereste und Öle haften. Dunkle Röstungen geben mehr Öl ab. Zuriga rät für die G2, einmal im Monat zu reinigen, bei mehr als vier Tassen am Tag öfter, und den Behälter mit Spülmittel zu waschen und abzutrocknen.',a:'Nutze einen Sortenwechsel für die Reinigung, wenn der Behälter ohnehin leer ist. Zieh vorher den Stecker.',q:['zurigarein']}
 ];
 const srcA=k=>{const s=LEXSRC[k];return s.u?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`:esc(s.t)};
-function storeCard(){return`<section class="card" id="storec"><h2>Bohnen richtig lagern</h2><p class="small">Belegte Fakten mit Quelle. Die Empfehlung am Ende jedes Tipps ist daraus abgeleitet.</p>${STORE.map(e=>`<details class="lex"><summary><span>${esc(e.t)}</span><span class="chev" aria-hidden="true">›</span></summary><p>${esc(e.x)}</p><p class="tipp"><b>Empfehlung:</b> ${esc(e.a)}</p><p class="small">Quellen: ${e.q.map(srcA).join(' · ')}</p></details>`).join('')}</section>`}
+let storeOpen=false;try{storeOpen=localStorage.getItem('espresso-tagebuch-storeopen')==='1'}catch(e){}
+function storeCard(){return`<details class="card stc" id="storec"${storeOpen?' open':''}><summary><h2>Bohnen richtig lagern</h2><span class="chev" aria-hidden="true">›</span></summary><p class="small">Belegte Fakten mit Quelle. Die Empfehlung am Ende jedes Tipps ist daraus abgeleitet.</p>${STORE.map(e=>`<details class="lex"><summary><span>${esc(e.t)}</span><span class="chev" aria-hidden="true">›</span></summary><p>${esc(e.x)}</p><p class="tipp"><b>Empfehlung:</b> ${esc(e.a)}</p><p class="small">Quellen: ${e.q.map(srcA).join(' · ')}</p></details>`).join('')}</details>`}
 function lexCard(){const used=[...new Set(LEX.flatMap(e=>e.q))];const num=k=>used.indexOf(k)+1;
  return`<section class="card"><h2>Espresso-Lexikon</h2><p class="small">Kurz erklärt, aus begutachteten Studien, Normen und Fachverbänden. Die Zahlen hinter jedem Eintrag verweisen auf das Quellenverzeichnis darunter.</p>${LEX.map(e=>`<details class="lex"><summary><span>${esc(e.t)}</span><span class="chev" aria-hidden="true">›</span></summary><p>${esc(e.x)}</p><p class="small">Quellen: ${e.q.map(k=>'['+num(k)+']').join(' ')}</p></details>`).join('')}
  <details class="lex"><summary><span>Quellenverzeichnis</span><span class="chev" aria-hidden="true">›</span></summary><ol class="k lexsrc">${used.map(k=>{const s=LEXSRC[k];return`<li>${esc(s.t)}${s.u?` <a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.u.replace(/^https:\/\//,''))}</a>`:''}</li>`}).join('')}</ol></details></section>`}
@@ -1008,7 +1011,7 @@ $('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
  if(!o||!Array.isArray(o.beans)||!Array.isArray(o.shots)){toast('Die Datei ist kein Backup dieser App.');return}
  if(![...o.beans,...o.shots].every(x=>x&&typeof x==='object'&&x.id)||!o.beans.every(b=>typeof b.name==='string')||!o.shots.every(x=>x.beanId&&Number.isFinite(x.ts))){toast('Das Backup ist beschädigt. Nichts wurde geändert.');return}
  if(await ask('Backup einspielen?',`Das Backup enthält ${o.beans.length} Bohnen und ${o.shots.length} Bezüge. Die aktuellen Daten auf diesem Gerät werden ersetzt.`,'Ersetzen',true)){D=norm(o);save();unpark();draft=newDraft();saveDraft();render();toast('Backup eingespielt')}};rd.readAsText(f);e.target.value=''});
-document.addEventListener('toggle',e=>{if(e.target.id==='sugd'){sugOpen=e.target.open;if(!tour)try{localStorage.setItem('espresso-tagebuch-sugopen',sugOpen?'1':'0')}catch(_){}}},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='tourc'){tourOpen=e.target.open;if(!tour)try{localStorage.setItem('espresso-tagebuch-touropen',tourOpen?'1':'0')}catch(_){}}if(e.target.id==='storec'){storeOpen=e.target.open;if(!tour)try{localStorage.setItem('espresso-tagebuch-storeopen',storeOpen?'1':'0')}catch(_){}}if(e.target.id==='sugd'){sugOpen=e.target.open;if(!tour)try{localStorage.setItem('espresso-tagebuch-sugopen',sugOpen?'1':'0')}catch(_){}}},true);
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('article.tap')){e.preventDefault();showShot(e.target.dataset.v);return}if(e.key==='Enter'&&e.target.id==='locin'){e.preventDefault();const b=document.querySelector('[data-act=saveloc]');if(b)b.click();return}if(e.key==='Escape'&&!$('#modal').hidden)$('#mno').click()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&timer.run&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})});
 
@@ -1100,7 +1103,7 @@ function tourPlan(){const sg=isSage(),shot=tgo('shot');return[
  {t:'Bohnensammlung und Lagertipps',steps:[
   {s:tabS('beans'),m:'tap',v:tgo('log'),t:'Zurück zu den Bohnen',x:'In der Sammlung siehst du, wie frisch und wie voll jede Packung ist.',a:'Tippe unten auf „Bohnen“.'},
   {s:'.bcard',v:tgo('beans'),t:'Packung öffnen',x:'Antippen zeigt Details und deinen idealen Mahlgrad. Dort legst du auch eine neue Packung derselben Bohne an oder markierst sie über „Bearbeiten“ als leer.'},
-  {s:'#storec h2',v:tgo('beans'),t:'Bohnen richtig lagern',x:'Unter deiner Sammlung stehen kurze Lagertipps, jeder mit Quelle.'}]},
+  {s:'#storec>summary',v:tgo('beans'),t:'Bohnen richtig lagern',x:'Unter deiner Sammlung stehen kurze Lagertipps, jeder mit Quelle. Tippe auf die Überschrift, um sie auf- oder zuzuklappen.'}]},
  {t:'Lernen',steps:[
   {s:tabS('learn'),m:'tap',v:tgo('beans'),t:'Was die App lernt',x:'Unter „Lernen“ siehst du, was die App aus deinen Bezügen ableitet.',a:'Tippe unten auf „Lernen“.'},
   {s:'#millc',v:tlearn,t:'Deine Mühle',x:`Hier steht, um wie viele Sekunden ${sg?'eine Stufe':'ein kleiner Strich'} an der Mühle den Bezug verändert. Dafür braucht die App mindestens 3 Bezüge mit 2 verschiedenen Mahlgraden.`},
@@ -1109,15 +1112,16 @@ function tourPlan(){const sg=isSage(),shot=tgo('shot');return[
   {s:tabS('more'),m:'tap',v:tgo('learn'),t:'Einstellungen',x:'Hier findest du Wartung, Standorte, Zielwerte, Backup und das Espresso-Lexikon.',a:'Tippe unten auf „Einstellungen“.'},
   {s:'#maintc .mt',v:tgo('more'),t:'Wartung',x:'Die App zählt mit und zeigt am Symbol eine rote Zahl, wenn etwas fällig ist. Die Intervalle passt du an deine Geräte an.'},
   {s:'#backc h2',v:tgo('more'),t:'Backup',x:'Deine Daten liegen auf diesem Gerät. Exportiere ab und zu ein Backup, damit nichts verloren geht.'},
-  {s:'#tourc h2',v:tgo('more'),t:'Tutorial und Erklärungen',x:'Hier kannst du das Tutorial jederzeit neu starten, ganz oder nur einen Teil, und alle Erklärungen nachlesen.'}]}]}
-function tourCard(){return`<section class="card" id="tourc"><h2>Tutorial und Erklärungen</h2><p class="small">Das Tutorial läuft mit Beispieldaten. Deine eigenen Daten bleiben unverändert.</p><button class="pri" style="width:100%;margin:8px 0" data-act="tour">Tutorial starten</button>${tourPlan().map((c,i)=>`<details class="lex"><summary><span>${esc(c.t)}</span><span class="chev" aria-hidden="true">›</span></summary>${c.steps.map(p=>`<div class="hlp"><b>${esc(p.t)}</b><span>${esc(p.x)}</span></div>`).join('')}<button class="sec" style="width:100%;margin-bottom:12px" data-act="tour" data-v="${i}">In der App zeigen</button></details>`).join('')}</section>`}
+  {s:'#tourc>summary',v:tgo('more'),t:'Tutorial und Erklärungen',x:'Klappe diesen Bereich auf. Hier kannst du das Tutorial jederzeit neu starten, ganz oder nur einen Teil, und alle Erklärungen nachlesen.'}]}]}
+let tourOpen=false;try{tourOpen=localStorage.getItem('espresso-tagebuch-touropen')==='1'}catch(e){}
+function tourCard(){return`<details class="card stc" id="tourc"${tourOpen?' open':''}><summary><h2>Tutorial und Erklärungen</h2><span class="chev" aria-hidden="true">›</span></summary><p class="small">Das Tutorial läuft mit Beispieldaten. Deine eigenen Daten bleiben unverändert.</p><button class="pri" style="width:100%;margin:8px 0" data-act="tour">Tutorial starten</button>${tourPlan().map((c,i)=>`<details class="lex"><summary><span>${esc(c.t)}</span><span class="chev" aria-hidden="true">›</span></summary>${c.steps.map(p=>`<div class="hlp"><b>${esc(p.t)}</b><span>${esc(p.x)}</span></div>`).join('')}<button class="sec" style="width:100%;margin-bottom:12px" data-act="tour" data-v="${i}">In der App zeigen</button></details>`).join('')}</details>`}
 /* Die Tour tauscht D und draft gegen Beispieldaten aus und stellt am Ende alles wieder her. */
 function tourStart(ch,first=false){if(tour)return;if(timer.run)startStop();if(!$('#modal').hidden)sheetClose(0,false);hideToast();
- const keep={D,draft,tab,acc:timer.acc,sugOpen,editBean,rebuyFrom,learnBean,learnLoc,learnVar,filterBean,filterLoc,bq,bfl,bso,addingLoc,y:scrollY};
+ const keep={D,draft,tab,acc:timer.acc,sugOpen,storeOpen,tourOpen,editBean,rebuyFrom,learnBean,learnLoc,learnVar,filterBean,filterLoc,bq,bfl,bso,addingLoc,y:scrollY};
  const plan=tourPlan(),steps=[];plan.forEach((c,i)=>{if(ch==null||ch===i)c.steps.forEach(p=>steps.push({...p,c:c.t}))});
  tour={keep,steps,i:ch==null?-1:0,first,raf:0,el:null,key:'',from:document.activeElement};
  D=DEF();D.settings={...D.settings,...JSON.parse(JSON.stringify(keep.D.settings)),loc:'',locList:[]};
- timer.acc=0;sugOpen=addingLoc=false;editBean=rebuyFrom=learnBean=learnLoc=learnVar=null;filterBean=filterLoc='all';bq='';bfl='alle';bso='used';draft=newDraft();demo();tab='shot';render();
+ timer.acc=0;sugOpen=storeOpen=tourOpen=addingLoc=false;editBean=rebuyFrom=learnBean=learnLoc=learnVar=null;filterBean=filterLoc='all';bq='';bfl='alle';bso='used';draft=newDraft();demo();tab='shot';render();
  const e=document.createElement('div');e.id='tour';e.innerHTML='<div class="blk"></div><div class="blk"></div><div class="blk"></div><div class="blk"></div><div class="blk"></div><div class="ring"></div><div class="bub" role="dialog" aria-labelledby="tour-t" aria-describedby="tour-x"></div>';
  document.body.appendChild(e);e.addEventListener('click',tourClick);e.addEventListener('wheel',ev=>{if(!ev.target.closest('.bub'))ev.preventDefault()},{passive:false});tourStep()}
 function tourEls(){const p=tour.steps[tour.i];return p?[].concat(p.s).map(q=>document.querySelector(q)).filter(Boolean):[]}
@@ -1141,7 +1145,7 @@ function tourNext(){tour.i++;tourStep()}
 function tourClick(e){const t=e.target.closest('[data-t]');if(!t)return;e.stopPropagation();const a=t.dataset.t,p=tour.steps[tour.i];
  if(a==='next'){if(p&&p.m==='tap'){const el=tourEls()[0];if(el){el.click();return}}tourNext()}else if(a==='back'){tour.i--;tourStep()}else tourEnd(a==='bean')}
 function tourEnd(newBean){const T=tour,k=T.keep;if(timer.run)startStop();cancelAnimationFrame(T.raf);$('#tour').remove();tour=null;
- ({D,draft,tab,sugOpen,editBean,rebuyFrom,learnBean,learnLoc,learnVar,filterBean,filterLoc,bq,bfl,bso,addingLoc}=k);timer.acc=k.acc;tourMark('1');render();
+ ({D,draft,tab,sugOpen,storeOpen,tourOpen,editBean,rebuyFrom,learnBean,learnLoc,learnVar,filterBean,filterLoc,bq,bfl,bso,addingLoc}=k);timer.acc=k.acc;tourMark('1');render();
  if(newBean){act('newbean',document.body);return}scrollTo({top:k.y,behavior:'instant'});if(T.from&&T.from.isConnected)T.from.focus({preventScroll:true});if(T.first)toast('Tutorial: jederzeit in den Einstellungen');if(syAktiv())syPlanen(2000)}
 /* Tippen auf das markierte Ziel führt weiter, nachdem die App die Aktion ausgeführt hat. */
 document.addEventListener('click',e=>{if(!tour)return;const p=tour.steps[tour.i],T=tour;if(p&&p.m==='tap'&&tourEls().some(x=>x.contains(e.target))){const i=T.i;setTimeout(()=>{if(tour===T&&T.i===i)tourNext()},0)}},true);
